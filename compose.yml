@@ -21,7 +21,7 @@ services:
       POSTGRES_DB: ${POSTGRESQL_DATABASE}
       POSTGRES_PASSWORD : ${POSTGRESQL_PASSWORD}
     ports:
-      - "5432:5432"
+      - "1312:1312"
   
   batchjobs:
     build:
@@ -46,7 +46,7 @@ services:
       context: ./
       dockerfile: ./frontend/dockerfile
     ports:
-      ["80:80","433:433"]
+      ["1314:80","433:433"]
 
   valkey:
     container_name: valkey
