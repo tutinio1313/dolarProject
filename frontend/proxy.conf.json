@@ -1,0 +1,8 @@
+{
+  "/dolar": {
+    "target": "http://localhost:1331",
+    "secure": false,
+    "changeOrigin": true,
+    "logLevel": "debug"
+  }
+}

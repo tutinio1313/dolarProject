@@ -1,17 +1,49 @@
-<div class="container p-2 rounded-lg bg-[var(--light-alternative-background-color)] dark:bg-[var(--dark-alternative-background-color)] w-max mt-2">
-  <div>
-    <p class="text-lg"> Latest exchanges rates:</p>
+<section class="dashboard-panel rounded-xl p-4 bg-white/5 border border-white/10 shadow-lg flex flex-col gap-3" aria-labelledby="rates-list-heading">
+  <div class="flex items-center justify-between pb-2 border-b border-white/10">
+    <div>
+      <h2 id="rates-list-heading" class="text-base font-semibold text-white">Live USD Quotes</h2>
+      <p class="text-xs text-slate-400">Click a quote to view in Chart</p>
+    </div>
+    <button
+      type="button"
+      (click)="dolarService.fetchLatestRates()"
+      [disabled]="dolarService.isLoading()"
+      class="p-2 rounded-lg bg-black/20 hover:bg-black/40 text-slate-300 hover:text-white border border-white/5 transition-colors disabled:opacity-50"
+      aria-label="Refresh latest rates"
+    >
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        class="w-4 h-4"
+        [class.animate-spin]="dolarService.isLoading()"
+        fill="none"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+      >
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+      </svg>
+    </button>
+  </div>
 
-    @defer (when this.collection !== undefined && typeof(this.collection) === "object")
-    {
-      @if(this.collection && this.isArray)
-      {
+  @if (dolarService.error()) {
+    <div class="p-2.5 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs flex items-center gap-2">
+      <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+      </svg>
+      <span>{{ dolarService.error() }}</span>
+    </div>
+  }
 
-      }
-
-    } @placeholder (minimum 1500ms)
-    {
-
+  <div class="flex flex-col gap-2">
+    @for (rate of dolarService.rates(); track rate.casa) {
+      <app-exchange-row
+        [rate]="rate"
+        [isSelected]="dolarService.selectedType() === rate.casa"
+        (selected)="onSelectRate($event)"
+      />
+    } @empty {
+      <div class="py-8 text-center text-slate-400 text-xs">
+        Loading live exchange rates...
+      </div>
     }
   </div>
-</div>
+</section>

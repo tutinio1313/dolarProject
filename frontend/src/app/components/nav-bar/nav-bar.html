@@ -1,13 +1,54 @@
-<div id="navContainer" class="flex w-4/5 mx-auto justify-around mt-1 p-1 rounded-lg shadow-lg">
-  <div class="max-w-1/12">
-    <a href="./">
-      <img src="logo.png" alt="pepe the frogo mago">
+<header class="sticky top-0 z-50 backdrop-blur-md bg-slate-900/80 border-b border-white/10">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+    <!-- Brand / Logo -->
+    <a href="#" class="flex items-center gap-3 group focus:outline-hidden focus:ring-2 focus:ring-sky-400 rounded-lg" aria-label="Dolar UwU Home">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-sky-500 to-emerald-400 flex items-center justify-center font-black text-slate-950 text-lg shadow-md group-hover:scale-105 transition-transform">
+        $
+      </div>
+      <div>
+        <span class="font-extrabold text-base tracking-tight text-white group-hover:text-sky-300 transition-colors">
+          Dólar <span class="text-sky-400">UwU</span>
+        </span>
+        <span class="text-[10px] text-slate-400 block -mt-1">Exchange & Optimization</span>
+      </div>
     </a>
+
+    <!-- Navigation Links & Backend Status Pill -->
+    <nav class="flex items-center gap-4 sm:gap-6" aria-label="Main Navigation">
+      <!-- Backend Connection Status Pill -->
+      <div
+        [class]="'flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-medium ' +
+          (dolarService.isBackendConnected()
+            ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+            : 'bg-amber-500/10 border-amber-500/30 text-amber-300')"
+      >
+        <span
+          [class]="'w-2 h-2 rounded-full ' + (dolarService.isBackendConnected() ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400')"
+        ></span>
+        <span class="hidden sm:inline">
+          {{ dolarService.isBackendConnected() ? '.NET Backend Connected' : 'Fallback / Offline' }}
+        </span>
+        <span class="sm:hidden">
+          {{ dolarService.isBackendConnected() ? '.NET' : 'Fallback' }}
+        </span>
+      </div>
+
+      <a
+        href="https://dolarapi.com"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="text-xs text-slate-300 hover:text-white transition-colors focus:outline-hidden focus:ring-2 focus:ring-sky-400 rounded px-2 py-1"
+      >
+        API Docs
+      </a>
+      <a
+        href="https://www.chartjs.org"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="text-xs text-slate-300 hover:text-white transition-colors focus:outline-hidden focus:ring-2 focus:ring-sky-400 rounded px-2 py-1"
+      >
+        Chart.js
+      </a>
+    </nav>
   </div>
-
-  <nav class="flex w-4/5 mx-auto gap-10 h-fit my-auto" >
-      <a>Calculator</a>
-      <a>Graphs</a>
-  </nav>
-</div>
-
+</header>

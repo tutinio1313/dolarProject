@@ -1,1 +1,41 @@
-<p>exchange-row works!</p>
+<button
+  type="button"
+  (click)="onSelect()"
+  [class]="'w-full text-left p-3.5 rounded-xl border transition-all duration-150 flex items-center justify-between gap-3 ' +
+    (isSelected()
+      ? 'bg-sky-500/15 border-sky-400/50 shadow-md ring-1 ring-sky-400/30'
+      : 'bg-black/20 hover:bg-black/30 border-white/5 hover:border-white/10')"
+  [attr.aria-pressed]="isSelected()"
+  [attr.aria-label]="'Select ' + rate().nombre + ' exchange rate'"
+>
+  <div class="flex items-center gap-3">
+    <div
+      [class]="'w-2.5 h-2.5 rounded-full ' + (isSelected() ? 'bg-sky-400 shadow-sm shadow-sky-400' : 'bg-slate-600')"
+    ></div>
+    <div>
+      <div class="flex items-center gap-2">
+        <span class="font-bold text-sm text-white">{{ rate().nombre }}</span>
+        @if (rate().variacion24h !== undefined) {
+          <span
+            [class]="'text-[10px] font-semibold px-1.5 py-0.5 rounded ' +
+              (rate().variacion24h! >= 0 ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300')"
+          >
+            {{ rate().variacion24h! >= 0 ? '+' : '' }}{{ rate().variacion24h }}%
+          </span>
+        }
+      </div>
+      <span class="text-[11px] text-slate-400">Brecha: ${{ spread() }} ARS</span>
+    </div>
+  </div>
+
+  <div class="flex items-center gap-5 text-right">
+    <div>
+      <span class="text-[10px] uppercase tracking-wider text-slate-400 block">Compra</span>
+      <span class="text-sm font-semibold text-emerald-400">${{ rate().compra.toLocaleString('es-AR') }}</span>
+    </div>
+    <div>
+      <span class="text-[10px] uppercase tracking-wider text-slate-400 block">Venta</span>
+      <span class="text-base font-bold text-sky-400">${{ rate().venta.toLocaleString('es-AR') }}</span>
+    </div>
+  </div>
+</button>

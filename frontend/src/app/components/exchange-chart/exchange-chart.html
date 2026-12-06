@@ -1,0 +1,82 @@
+<div class="chart-container rounded-xl p-4 bg-white/5 border border-white/10 shadow-lg flex flex-col gap-4">
+  <!-- Chart Controls Bar -->
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <!-- Chart Mode Switcher -->
+    <div class="inline-flex rounded-lg bg-black/20 p-1 border border-white/5" role="group" aria-label="Chart mode selection">
+      <button
+        type="button"
+        (click)="dolarService.setChartMode('trend')"
+        [class]="'px-3 py-1.5 text-xs font-medium rounded-md transition-all ' + (dolarService.chartMode() === 'trend' ? 'bg-sky-500 text-white shadow' : 'text-slate-400 hover:text-white')"
+        aria-label="View price historical trend"
+      >
+        Historical Trend
+      </button>
+      <button
+        type="button"
+        (click)="dolarService.setChartMode('comparison')"
+        [class]="'px-3 py-1.5 text-xs font-medium rounded-md transition-all ' + (dolarService.chartMode() === 'comparison' ? 'bg-sky-500 text-white shadow' : 'text-slate-400 hover:text-white')"
+        aria-label="View rate comparison across markets"
+      >
+        Market Comparison
+      </button>
+      <button
+        type="button"
+        (click)="dolarService.setChartMode('spread')"
+        [class]="'px-3 py-1.5 text-xs font-medium rounded-md transition-all ' + (dolarService.chartMode() === 'spread' ? 'bg-sky-500 text-white shadow' : 'text-slate-400 hover:text-white')"
+        aria-label="View buy-sell spread"
+      >
+        Spread Analysis
+      </button>
+    </div>
+
+    <!-- Time Horizon Controls (only for Trend mode) -->
+    @if (dolarService.chartMode() === 'trend') {
+      <div class="inline-flex rounded-lg bg-black/20 p-1 border border-white/5" role="group" aria-label="Time horizon selection">
+        <button
+          type="button"
+          (click)="dolarService.setTimeRange('7d')"
+          [class]="'px-2.5 py-1 text-xs font-medium rounded-md transition-all ' + (dolarService.timeRange() === '7d' ? 'bg-emerald-500 text-white' : 'text-slate-400 hover:text-white')"
+        >
+          7D
+        </button>
+        <button
+          type="button"
+          (click)="dolarService.setTimeRange('30d')"
+          [class]="'px-2.5 py-1 text-xs font-medium rounded-md transition-all ' + (dolarService.timeRange() === '30d' ? 'bg-emerald-500 text-white' : 'text-slate-400 hover:text-white')"
+        >
+          30D
+        </button>
+        <button
+          type="button"
+          (click)="dolarService.setTimeRange('90d')"
+          [class]="'px-2.5 py-1 text-xs font-medium rounded-md transition-all ' + (dolarService.timeRange() === '90d' ? 'bg-emerald-500 text-white' : 'text-slate-400 hover:text-white')"
+        >
+          90D
+        </button>
+        <button
+          type="button"
+          (click)="dolarService.setTimeRange('1y')"
+          [class]="'px-2.5 py-1 text-xs font-medium rounded-md transition-all ' + (dolarService.timeRange() === '1y' ? 'bg-emerald-500 text-white' : 'text-slate-400 hover:text-white')"
+        >
+          1Y
+        </button>
+      </div>
+    }
+  </div>
+
+  <!-- Canvas Chart Display -->
+  <div class="relative w-full h-[320px] sm:h-[380px]">
+    @if (dolarService.isLoading()) {
+      <div class="absolute inset-0 flex items-center justify-center bg-black/40 backdrop-blur-xs rounded-lg z-10">
+        <div class="flex items-center gap-2 text-sky-400 text-sm font-medium">
+          <svg class="animate-spin h-5 w-5 text-sky-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+          </svg>
+          Fetching live dataset...
+        </div>
+      </div>
+    }
+    <canvas #chartCanvas aria-label="Exchange Rate Chart" role="img"></canvas>
+  </div>
+</div>

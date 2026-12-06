@@ -1,5 +1,5 @@
-import { Component } from '@angular/core';
-import {} from 'tailwindcss';
+import { Component, inject } from '@angular/core';
+import { DolarService } from '../../services/dolar.service';
 
 @Component({
   selector: 'app-nav-bar',
@@ -8,5 +8,5 @@ import {} from 'tailwindcss';
   styleUrl: './nav-bar.css',
 })
 export class NavBar {
-
+  protected readonly dolarService = inject(DolarService);
 }

@@ -13,6 +13,7 @@ using Microsoft.Extensions.DependencyInjection;
 using OpenTelemetry.Trace;
 using OpenTelemetry.Metrics;
 using OpenTelemetry;
+using System.ComponentModel.DataAnnotations;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -40,6 +41,16 @@ builder.Services.AddHttpClient();
 builder.Services.AddScoped<IValkeyService<Exchange>, ValkeyService>();
 builder.Services.AddScoped<IDolarService, DolarService>();
 builder.Services.AddScoped<ICurrencyRepository, CurrencyRepository>();
+
+builder.Services.AddCors(options =>
+{
+    options.AddDefaultPolicy(policy =>
+    {
+        policy.AllowAnyOrigin()
+              .AllowAnyHeader()
+              .AllowAnyMethod();
+    });
+});
 
 builder.Services.AddHttpsRedirection(options =>
 {
@@ -89,13 +100,50 @@ if (app.Environment.IsDevelopment())
 }
 
 
+app.UseCors();
 app.UseHttpsRedirection();
 app.UseHsts();
 app.UseRouting();
 app.MapControllers();
 app.UseMiddleware<RequestLoggingMiddleware>();
 
-app.MapGet("/dolar", async (IDolarService service) => await service.GetRecentData())
-.WithName("Dolar DB");
+app.MapGet("/dolar", async (
+    IDolarService service,
+    [FromQuery] DateTime? DateLower,
+    [FromQuery] DateTime? DateUpper,
+    [FromQuery] string? type,
+    [FromQuery] int? page,
+    [FromQuery] int? amount) =>
+{
+    if (DateLower.HasValue && DateUpper.HasValue)
+    {
+        return Results.Ok(await service.GetDataBetweenDates(
+            DateLower.Value,
+            DateUpper.Value,
+            type,
+            page ?? 1,
+            amount ?? 50
+        ));
+    }
+    return Results.Ok(await service.GetRecentData());
+}).WithName("Dolar DB");
+
+app.MapGet("/dolar/history", async (
+    IDolarService service,
+    [FromQuery] DateTime DateLower,
+    [FromQuery] DateTime DateUpper,
+    [FromQuery] string? type,
+    [FromQuery] int? page,
+    [FromQuery] int? amount) =>
+{
+    return Results.Ok(await service.GetDataBetweenDates(
+        DateLower,
+        DateUpper,
+        type,
+        page ?? 1,
+        amount ?? 50
+    ));
+}).WithName("Dolar History");
+
 
 app.Run();

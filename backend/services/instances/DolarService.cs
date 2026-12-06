@@ -24,4 +24,6 @@ public class DolarService(IValkeyService<Exchange> service, ICurrencyRepository 
         logger.LogInformation($"dataComeFromValkey? {dataComeFromValkey}");
         return exchanges;
     }
+
+    public async Task<IEnumerable<Exchange>> GetDataBetweenDates(DateTime DateLower, DateTime DateUpper, string? type, int page, int amount) => await repo.GetExchangesByDate(DateLower,DateUpper, type, page, amount);
 }
