@@ -8,69 +8,87 @@ namespace backend.database;
 public static class ApplyMigration
 {
     //private static readonly ILogger<ApplyMigration> logger;
-    public static async Task Apply(IApplicationBuilder app)
+    public static async Task<bool> Apply(IApplicationBuilder app, IConfiguration config)
     {
-
-        ContainerDbContext context = CreateContext(app);
+        using IServiceScope scope = app.ApplicationServices.CreateScope();
+        ContainerDbContext context = scope.ServiceProvider.GetRequiredService<ContainerDbContext>();
 
         IEnumerable<string> pendingMigrations = await context.Database.GetPendingMigrationsAsync();
-        if(pendingMigrations.Any())
+        bool migrationsApplied = pendingMigrations.Any();
+        if(migrationsApplied)
         {
             Console.WriteLine("Applying migration.");
             await context.Database.MigrateAsync();
-            return;
         }
-        Console.WriteLine("No need to apply migrations.");        
+        else
+        {
+            Console.WriteLine("No need to apply migrations.");
+        }
+
+        await PopulateData(
+            config,
+            scope.ServiceProvider.GetRequiredService<IApiService>(),
+            scope.ServiceProvider.GetRequiredService<ICurrencyRepository>());
+
+        return migrationsApplied;
     }
 
     public static async Task PopulateData(IConfiguration configuration, IApiService service, ICurrencyRepository repository)
     {
         string? url = configuration["HISTORIC_USD_API_URL"];
 
-        if(Equals(await repository.Count(), 0))
+        if(await repository.Count() != 0)
         {
-            if(!string.IsNullOrEmpty(url))
-            {
-                HistoricExchange[] historicResult = await service.PingAPIHistorical();
-
-                if(!Equals(historicResult, null) && historicResult.Length > 0)
-                {
-                    Console.WriteLine($"The amount of historic rows is {historicResult.Count()}");
-                    try
-                    {
-                        List<Exchange> rows = new();
-                        foreach (var item in historicResult)
-                        {
-                            if(!Equals(item.Type, null) && !Equals(item.Buy, null) &&!Equals(item.Sell, null) && !Equals(item.Type, null) && !Equals(item.UpdateTime, null))
-                            {
-                                rows.Add(new()
-                                {
-                                    ID = Guid.NewGuid().ToString()
-                                    ,ExchangeID = "USD"
-                                    ,Type = !Equals(item.Type, null) ? item.Type : string.Empty 
-                                    ,Buy = !Equals(item.Buy, null) ? (float) item.Buy : 0 
-                                    , Sell = !Equals(item.Sell, null) ? (float) item.Sell : 0
-                                    , Name = !Equals(item.Type, null) ? item.Type : string.Empty
-                                    , UpdateTime = !Equals(item.UpdateTime, null) ? item.UpdateTime.Value.ToDateTime(TimeOnly.MinValue).ToUniversalTime() : DateTime.MinValue
-                                });                                
-                            }
-                        }
-
-                        await repository.AddRangeAsync([.. rows]);
-                        Console.WriteLine($"The data was loaded succesfully into DB." );
-                    }
-                    catch (Exception ex)
-                    {                    
-                        Console.WriteLine($"The data wasn't loaded due an error \n Error:{ex.Message}");
-                    }
-                }            
-            }
-            else
-            {
-                EventId eventa = new(id : 1, name : "");
-            }            
+            return;
         }
+
+        if(string.IsNullOrWhiteSpace(url))
+        {
+            Console.WriteLine("Skipping initial data load because HISTORIC_USD_API_URL is not configured.");
+            return;
+        }
+
+        HistoricExchange[] historicResult = await service.PingAPIHistorical();
+        List<Exchange> rows = new();
+        foreach (var item in historicResult)
+        {
+            if(item.Type is null || item.Buy is null || item.Sell is null || item.UpdateTime is null)
+            {
+                continue;
+            }
+
+            rows.Add(new()
+            {
+                ID = Guid.NewGuid().ToString(),
+                ExchangeID = "USD",
+                Type = item.Type,
+                Buy = item.Buy.Value,
+                Sell = item.Sell.Value,
+                Name = USDName(item.Type),
+                UpdateTime = item.UpdateTime.Value.ToDateTime(TimeOnly.MinValue).ToUniversalTime()
+            });
+        }
+
+        if(rows.Count == 0)
+        {
+            Console.WriteLine("No usable historic rows were returned; the database remains empty.");
+            return;
+        }
+
+        await repository.AddRangeAsync([.. rows]);
+        Console.WriteLine($"Loaded {rows.Count} historic rows into the database.");
     }
-    private static ContainerDbContext CreateContext(IApplicationBuilder app) => app.ApplicationServices.CreateScope().ServiceProvider.GetRequiredService<ContainerDbContext>();
+
+    private static string USDName(string type)
+    {
+        switch (type.ToLower())
+        {
+            case "contadoconliqui":
+                return "Contado con liquidación";
+            
+            default:
+                return string.Concat(type.ToUpper()[0], type.Substring(1));
+        }
+    } 
     
 }

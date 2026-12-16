@@ -38,6 +38,7 @@ builder.Services.AddDbContext<ContainerDbContext>(
 
 
 builder.Services.AddHttpClient();
+builder.Services.AddScoped<IApiService, ApiService>();
 builder.Services.AddScoped<IValkeyService<Exchange>, ValkeyService>();
 builder.Services.AddScoped<IDolarService, DolarService>();
 builder.Services.AddScoped<ICurrencyRepository, CurrencyRepository>();
@@ -93,6 +94,9 @@ if(!string.IsNullOrEmpty(builder.Configuration["GRAFANA_IP"]))
 
 var app = builder.Build();
 
+//this will validate the current scheme from Dbcontext on DB and apply if it's necessary.
+await ApplyMigration.Apply(app, builder.Configuration);
+
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
@@ -107,29 +111,26 @@ app.UseRouting();
 app.MapControllers();
 app.UseMiddleware<RequestLoggingMiddleware>();
 
-app.MapGet("/dolar", async (
-    IDolarService service,
-    [FromQuery] DateTime? DateLower,
-    [FromQuery] DateTime? DateUpper,
-    [FromQuery] string? type,
-    [FromQuery] int? page,
-    [FromQuery] int? amount) =>
-{
-    if (DateLower.HasValue && DateUpper.HasValue)
-    {
-        return Results.Ok(await service.GetDataBetweenDates(
-            DateLower.Value,
-            DateUpper.Value,
-            type,
-            page ?? 1,
-            amount ?? 50
-        ));
-    }
-    return Results.Ok(await service.GetRecentData());
-}).WithName("Dolar DB");
 
-app.MapGet("/dolar/history", async (
-    IDolarService service,
+
+app.MapGet("/dolar", async ([FromServices]IDolarService service, [FromServices]ILogger logger) =>
+{
+    try
+    {
+        return Results.Ok(
+            await service.GetRecentData()
+        );
+    }
+    catch (System.Exception ex)
+    {
+        logger.LogError($"Something went wrong pulling the recent data. \n Error Message: {ex.Data.ToString}");        
+        throw;
+    }
+}).WithName("Dolar history latest content.");
+
+
+app.MapGet("/dolar", async (
+    [FromServices] IDolarService service,
     [FromQuery] DateTime DateLower,
     [FromQuery] DateTime DateUpper,
     [FromQuery] string? type,
@@ -143,7 +144,7 @@ app.MapGet("/dolar/history", async (
         page ?? 1,
         amount ?? 50
     ));
-}).WithName("Dolar History");
+}).WithName("Dolar History by filter");
 
 
 app.Run();

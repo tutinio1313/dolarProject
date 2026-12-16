@@ -34,6 +34,7 @@ public abstract class Repository<T>(DbContext  context) : IRepository<T> where T
     public async Task<bool> AddInRangeAsync(IEnumerable<T> entity)
     {
         await context.Set<T>().AddRangeAsync(entity);
-        return context.SaveChangesAsync().IsCompletedSuccessfully;
+        await context.SaveChangesAsync();
+        return true;
     }
 }

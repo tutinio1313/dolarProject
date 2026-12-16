@@ -4,6 +4,7 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <RuntimeIdentifier>linux-x64</RuntimeIdentifier>
     <UserSecretsId>dotnet-worker-3db85dd8-3e74-4d88-b9ac-5571dceedb31</UserSecretsId>
   </PropertyGroup>
 
