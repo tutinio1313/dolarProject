@@ -17,6 +17,15 @@ public class TelegramService(ILogger<TelegramService> logger)
         IReadOnlyDictionary<string, Exchange> previous,
         CancellationToken cancellationToken = default)
     {
+        IReadOnlyCollection<Exchange> exchangeList = exchanges as IReadOnlyCollection<Exchange> ?? [.. exchanges];
+
+        // All is true for an empty list, so this also covers having nothing to send.
+        if (exchangeList.All(exchange => IsUnchanged(exchange, previous)))
+        {
+            logger.LogInformation("Telegram notification skipped because no exchange rate changed.");
+            return false;
+        }
+
         string? botToken = Environment.GetEnvironmentVariable("TELEGRAM_BOT_TOKEN");
         string? chatId = Environment.GetEnvironmentVariable("TELEGRAM_CHAT_ID");
 
@@ -24,12 +33,6 @@ public class TelegramService(ILogger<TelegramService> logger)
         {
             logger.LogWarning(
                 $"Telegram notification skipped because TELEGRAM_BOT_TOKEN {string.IsNullOrWhiteSpace(botToken)} or TELEGRAM_CHAT_ID {string.IsNullOrWhiteSpace(chatId)} is not configured.");
-            return false;
-        }
-
-        IReadOnlyCollection<Exchange> exchangeList = exchanges as IReadOnlyCollection<Exchange> ?? [.. exchanges];
-        if (exchangeList.Count == 0)
-        {
             return false;
         }
 
@@ -69,6 +72,16 @@ public class TelegramService(ILogger<TelegramService> logger)
         return _botClient;
     }
 
+    // Compare at the precision the message displays.
+    private static int Compare(float current, float previous) =>
+        Math.Round(current, 2).CompareTo(Math.Round(previous, 2));
+
+    // A rate with no previous value counts as changed.
+    private static bool IsUnchanged(Exchange exchange, IReadOnlyDictionary<string, Exchange> previous) =>
+        previous.TryGetValue(exchange.Type, out Exchange? last)
+        && Compare(exchange.Buy, last.Buy) == 0
+        && Compare(exchange.Sell, last.Sell) == 0;
+
     // Telegram HTML cannot color text, so the movement is shown with emoji.
     private static string Marker(float current, float? previous)
     {
@@ -77,8 +90,7 @@ public class TelegramService(ILogger<TelegramService> logger)
             return string.Empty;
         }
 
-        // Compare at the precision the message displays.
-        return Math.Round(current, 2).CompareTo(Math.Round(previous.Value, 2)) switch
+        return Compare(current, previous.Value) switch
         {
             > 0 => " 🟢",
             < 0 => " 🔴",
