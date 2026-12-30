@@ -37,11 +37,46 @@ public static class ValkeyHelper
         return false;
     }
 
+    public static async Task<IReadOnlyCollection<Exchange>> GetItemsFromValkey(IEnumerable<string> types)
+    {
+        List<Exchange> exchanges = [];
+
+        try
+        {
+            if (client is null)
+            {
+                await CreateClient();
+            }
+
+            if (client is not null)
+            {
+                foreach (string type in types)
+                {
+                    ValkeyValue value = await client.GetAsync(new ValkeyKey(type));
+
+                    if (!value.IsNullOrEmpty)
+                    {
+                        exchanges.Add(JsonSerializer.Deserialize<Exchange>(value.ToString())!);
+                    }
+                }
+            }
+        }
+        catch (Exception exception)
+        {
+            Console.WriteLine($"[E] {DateTime.UtcNow} - Failed to read previous rates from Valkey. {exception.Message}");
+        }
+
+        return exchanges;
+    }
+
     public static async Task<bool> PutItemsInValkey(IEnumerable<Exchange> exchanges)
     {
         try
         {
-            await CreateClient();
+            if (client is null)
+            {
+                await CreateClient();
+            }
 
             if (client is not null)
             {

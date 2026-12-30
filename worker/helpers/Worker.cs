@@ -2,7 +2,7 @@ using common.model;
 
 namespace worker.helpers;
 
-public class Worker(ILogger<Worker> logger) : BackgroundService
+public class Worker(ILogger<Worker> logger, TelegramService telegramService, RateHistory rateHistory) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -19,6 +19,10 @@ public class Worker(ILogger<Worker> logger) : BackgroundService
 
                     if(exchanges is not null && exchanges.Any())
                     {
+                        var previous = await rateHistory.GetPreviousAsync(exchanges);
+                        await telegramService.SendExchangeRatesAsync(exchanges, previous, stoppingToken);
+                        rateHistory.Update(exchanges);
+
                         SQLHelper sqlHelper = new();
 
                         if(await sqlHelper.LoadExchangesAsync(exchanges))

@@ -111,9 +111,14 @@ app.UseRouting();
 app.MapControllers();
 app.UseMiddleware<RequestLoggingMiddleware>();
 
+var logger = LoggerFactory.Create(config =>
+{
+    config.AddConsole();
+}).CreateLogger("Program");
 
 
-app.MapGet("/dolar", async ([FromServices]IDolarService service, [FromServices]ILogger logger) =>
+
+app.MapGet("/latest-dolar", async (IDolarService service) =>
 {
     try
     {

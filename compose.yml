@@ -32,6 +32,11 @@ services:
       VALKEY_IP : ${VALKEY_IP}
       VALKEY_PASSWORD : ${VALKEY_PASSWORD}
       API_URL : ${API_URL}
+      TELEGRAM_BOT_TOKEN : ${TELEGRAM_BOT_TOKEN}
+      TELEGRAM_CHAT_ID : ${TELEGRAM_CHAT_ID}
+    depends_on :
+      - database
+      - backend
  
   adminer:
     image: adminer
